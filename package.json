@@ -1,0 +1,30 @@
+{
+  "name": "software-business-models-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MERN + TypeScript Monorepo Modular Monolith for Software Business Models & Growth Opportunities Tracker",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev --workspace=@app/api\" \"npm run dev --workspace=@app/web\"",
+    "dev:api": "npm run dev --workspace=@app/api",
+    "dev:web": "npm run dev --workspace=@app/web",
+    "seed": "npm run seed --workspace=@app/api",
+    "build": "npm run build --workspace=@app/shared && npm run build --workspace=@app/api && npm run build --workspace=@app/web",
+    "typecheck": "npm run typecheck --workspace=@app/shared && npm run typecheck --workspace=@app/api && npm run typecheck --workspace=@app/web",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.22.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.19",
+    "globals": "^16.0.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1"
+  }
+}
