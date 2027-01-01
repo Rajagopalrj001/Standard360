@@ -105,31 +105,32 @@ export function PlanFormModal({ defaultDomain, onClose, onSubmit }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-[2px] p-3"
+      className="fixed inset-0 z-50 flex justify-end bg-black/25 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white border border-[#eaeaea] rounded-[24px] shadow-xl w-full max-w-lg overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#efefef] bg-[#fafafa] flex items-center justify-between">
+      <div className="drawer-panel bg-white border-l border-[#e6eaf0] shadow-2xl w-full max-w-md h-full flex flex-col overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#f1f5f9] bg-[#f8fafc] flex items-center justify-between shrink-0">
           <div>
-            <h2 className="text-sm font-bold text-[#161618]">
+            <h2 className="text-sm font-bold text-[#111317]">
               Create New Pillar
             </h2>
-            <p className="text-[11px] text-[#8e8e93]">
+            <p className="text-[11px] text-[#64748b]">
               Business, Job &amp; Career, Personal Health, Learning, or any 360° life pillar
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full text-[#71717a] hover:bg-[#eaeaea]"
+            className="p-1.5 rounded-full text-[#64748b] hover:bg-[#e6eaf0]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="p-6 flex-1 overflow-y-auto flex flex-col justify-between gap-4 text-xs">
+          <div className="space-y-4">
           {/* Domain Selector Pills */}
           <div className="space-y-1.5">
             <div className="font-semibold text-[#161618]">Pillar Domain</div>
@@ -220,18 +221,20 @@ export function PlanFormModal({ defaultDomain, onClose, onSubmit }: Props) {
             )}
           </div>
 
-          <div className="pt-2 flex justify-end gap-2">
+          </div>
+
+          <div className="pt-4 border-t border-[#f1f5f9] flex justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-full border border-[#e5e5e5] bg-white font-semibold text-[#52525b]"
+              className="px-4 py-2 rounded-full border border-[#e6eaf0] bg-white font-semibold text-[#64748b]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 rounded-full bg-[#161618] text-white font-semibold hover:bg-[#27272a] disabled:opacity-50"
+              className="px-5 py-2 rounded-full bg-[#111317] text-white font-semibold hover:bg-[#27272a] disabled:opacity-50"
             >
               {saving ? "Creating..." : "Create Pillar"}
             </button>

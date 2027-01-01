@@ -86,9 +86,9 @@ export async function ensureDefaultPlan(): Promise<PlanDoc> {
       status: "active"
     });
     console.log(`[plans] Created default project: ${plan.title}`);
-  } else if (!plan.domain || !plan.color) {
+  } else if (plan.domain !== "business" || !plan.color) {
     plan.domain = "business";
-    plan.color = "#2563eb";
+    plan.color = "#1371f4";
     await plan.save();
   }
 
@@ -140,8 +140,6 @@ export async function listProjectsOverview(): Promise<ProjectSummaryDTO[]> {
           return acc + Math.round((mTasks.filter((t) => t.done).length / mTasks.length) * 100);
         }
         if (m.status === "completed") return acc + 100;
-        if (m.status === "active") return acc + 15;
-        if (m.status === "exploring") return acc + 5;
         return acc;
       }, 0);
       averageProgress = Math.round(sumPct / pModels.length);

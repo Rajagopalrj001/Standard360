@@ -11,7 +11,7 @@ import { X } from "lucide-react";
 
 const STAGES: Array<{ id: TaskStage; label: string }> = [
   { id: "backlog", label: "Backlog" },
-  { id: "this-week", label: "This Week" },
+  { id: "this-week", label: "To Do" },
   { id: "in-progress", label: "In Progress" },
   { id: "review", label: "Review" },
   { id: "done", label: "Done" }
@@ -45,16 +45,25 @@ export function QuickTaskModal({
   const baseDate = defaultDate || todayStr();
   const [modelId, setModelId] = useState(defaultModelId || models[0]?._id || "");
   const [title, setTitle] = useState("");
-  const [stage, setStage] = useState<TaskStage>(defaultStage ?? "this-week");
+  const [stage, setStage] = useState<TaskStage>(defaultStage ?? "backlog");
   const [cadence, setCadence] = useState<TaskCadence>("weekly");
   const [date, setDate] = useState(baseDate);
   const [deadline, setDeadline] = useState(addDays(baseDate, 3));
   const [priority, setPriority] = useState<TaskPriority>("medium");
+  const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!modelId || !title.trim()) return;
+    if (!modelId) {
+      setFormError("Please select a business model.");
+      return;
+    }
+    if (!title.trim()) {
+      setFormError("Please enter a task description.");
+      return;
+    }
+    setFormError(null);
     setSaving(true);
     try {
       await onSubmit({
@@ -74,26 +83,35 @@ export function QuickTaskModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-3"
+      className="fixed inset-0 z-50 flex justify-end bg-black/25 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">
+      <div className="drawer-panel bg-white border-l border-[#e6eaf0] shadow-2xl w-full max-w-md h-full flex flex-col overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#f1f5f9] bg-[#f8fafc] flex items-center justify-between shrink-0">
+          <h2 className="text-sm font-bold text-[#111317]">
             Assign Weekly / Day-Wise Task
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/70"
+            className="p-1.5 rounded-full text-[#64748b] hover:bg-[#e6eaf0]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-3.5 text-xs">
+        <form
+          noValidate
+          onSubmit={handleSubmit}
+          className="p-6 flex-1 overflow-y-auto space-y-3.5 text-xs"
+        >
+          {formError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-medium text-red-700">
+              {formError}
+            </div>
+          )}
           <label className="flex flex-col gap-1 font-medium text-slate-700">
             Business Model *
             <select
@@ -183,11 +201,18 @@ export function QuickTaskModal({
             </label>
           </div>
 
-          <div className="pt-2 flex justify-end">
+          <div className="pt-3 border-t border-[#f1f5f9] flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-full border border-[#e6eaf0] bg-white font-semibold text-[#64748b]"
+            >
+              Cancel
+            </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 disabled:opacity-50"
+              className="px-5 py-2 rounded-full bg-[#111317] text-white font-semibold hover:bg-[#27272a] disabled:opacity-50"
             >
               {saving ? "Assigning..." : "Assign Task"}
             </button>

@@ -6,7 +6,7 @@ import {
   type ModelStatus,
   type PartId
 } from "@app/shared";
-import { ArrowRight, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 
 const STATUSES: Array<{ id: ModelStatus; label: string }> = [
   { id: "not-started", label: "Not Started" },
@@ -37,17 +37,11 @@ export function ModelsHubPage({
   models,
   analytics,
   onOpenModel,
-  onEditModel,
-  onNewModel,
-  onStatusChange
+  onNewModel
 }: Props) {
   const [partFilter, setPartFilter] = useState<PartId | "all">("all");
   const [statusFilter, setStatusFilter] = useState<ModelStatus | "all">("all");
   const [search, setSearch] = useState("");
-
-  const summaryMap = new Map(
-    (analytics?.modelSummaries ?? []).map((s) => [s.modelId, s])
-  );
 
   const q = search.trim().toLowerCase();
   const filtered = models.filter((m) => {
@@ -211,112 +205,38 @@ export function ModelsHubPage({
           filtered.map((m) => {
             const part =
               PARTS_META.find((p) => p.id === m.partId) ?? PARTS_META[4];
-            const sum = summaryMap.get(m._id);
-            const progress = sum?.progress ?? 0;
-            const done = sum?.doneTasks ?? 0;
-            const total = sum?.totalTasks ?? 0;
-            const resultsCount = sum?.resultsCount ?? 0;
 
             return (
               <article
                 key={m._id}
+                role="button"
+                tabIndex={0}
                 onClick={() => onOpenModel(m._id)}
-                className="group rounded-2xl border border-[#eaeaea] bg-white hover:border-[#161618] hover:shadow-[0_10px_28px_-14px_rgba(0,0,0,0.12)] transition-all cursor-pointer p-5 flex flex-col justify-between gap-4"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onOpenModel(m._id);
+                  }
+                }}
+                className="group rounded-2xl border border-[#e6eaf0] bg-white hover:border-[#111317] hover:shadow-[0_10px_28px_-14px_rgba(0,0,0,0.12)] transition-all cursor-pointer p-5 flex flex-col gap-2"
               >
-                <div className="space-y-2.5">
-                  {/* Top Meta Row: Dot + Code · Category | Status Pill */}
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-1.5 text-[11px] text-[#8e8e93] font-medium min-w-0">
-                      <span
-                        className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: part.color }}
-                      />
-                      <span className="font-mono font-semibold text-[#71717a]">
-                        {m.code}
-                      </span>
-                      <span>&middot;</span>
-                      <span className="truncate">
-                        {SHORT_CATEGORY_LABELS[m.partId]}
-                      </span>
-                    </div>
-
-                    <select
-                      value={m.status}
-                      aria-label="Model status"
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={(e) =>
-                        void onStatusChange(m._id, e.target.value as ModelStatus)
-                      }
-                      className="shrink-0 px-2.5 py-1 rounded-full border border-[#eaeaea] bg-[#f7f7f7] text-[11px] font-medium text-[#52525b] hover:border-[#161618] focus:outline-none cursor-pointer"
-                    >
-                      {STATUSES.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Title & What */}
-                  <div>
-                    <h3 className="text-sm font-bold text-[#161618] leading-snug mb-1">
-                      {m.title}
-                    </h3>
-                    <p className="text-xs text-[#71717a] leading-relaxed line-clamp-2">
-                      {m.what}
-                    </p>
-                  </div>
-
-                  {/* Progress Row */}
-                  <div className="pt-1 space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-medium text-[#52525b]">Progress</span>
-                      <span className="font-semibold text-[#161618] tabular-nums">
-                        {progress}%
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-[#ededed] overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{
-                          width: `${progress}%`,
-                          backgroundColor: progress > 0 ? part.color : "#161618"
-                        }}
-                      />
-                    </div>
-                  </div>
+                <div className="flex items-center gap-1.5 text-[11px] text-[#64748b] font-medium min-w-0">
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: part.color }}
+                  />
+                  <span className="font-mono font-bold text-[#111317] shrink-0">
+                    {m.code}
+                  </span>
+                  <span className="shrink-0">&middot;</span>
+                  <span className="truncate uppercase tracking-wide">
+                    {part.label}
+                  </span>
                 </div>
 
-                {/* Footer Row */}
-                <div className="pt-3 border-t border-[#f1f1f1] flex items-center justify-between gap-2 text-xs">
-                  <div className="text-[#8e8e93] tabular-nums">
-                    <strong className="font-semibold text-[#161618]">
-                      {done}/{total}
-                    </strong>{" "}
-                    tasks &middot;{" "}
-                    <strong className="font-semibold text-[#161618]">
-                      {resultsCount}
-                    </strong>{" "}
-                    results
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEditModel(m);
-                      }}
-                      className="text-[#8e8e93] hover:text-[#161618] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
-                    >
-                      Edit
-                    </button>
-                    <span className="inline-flex items-center gap-1 font-semibold text-blue-600 group-hover:translate-x-0.5 transition-transform">
-                      Open
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                </div>
+                <h3 className="text-sm sm:text-[15px] font-bold text-[#111317] leading-snug group-hover:text-[#1371f4] transition-colors">
+                  {m.title}
+                </h3>
               </article>
             );
           })

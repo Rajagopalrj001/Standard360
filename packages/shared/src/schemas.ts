@@ -68,31 +68,47 @@ export const createModelSchema = z.object({
 
 export const updateModelSchema = createModelSchema.partial();
 
+export const subtaskItemSchema = z.object({
+  id: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(200),
+  done: z.boolean().default(false)
+});
+
 export const createTaskSchema = z.object({
   modelId: z.string().trim().min(1, "Model ID is required"),
+  flowNodeId: z.string().trim().max(120).optional(),
+  flowNodeTitle: z.string().trim().max(200).optional(),
   title: z.string().trim().min(1, "Task title is required").max(240),
   phase: z.string().trim().max(120).default("Phase 1: Planning"),
-  stage: taskStageSchema.default("this-week"),
+  stage: taskStageSchema.default("backlog"),
   cadence: taskCadenceSchema.default("weekly"),
   date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD"),
+  startTime: z.string().trim().max(10).default("09:00"),
+  endTime: z.string().trim().max(10).default("10:00"),
   deadline: z
     .string()
     .trim()
     .regex(/^(\d{4}-\d{2}-\d{2})?$/, "Deadline must be YYYY-MM-DD or empty")
     .default(""),
-  priority: taskPrioritySchema.default("medium")
+  priority: taskPrioritySchema.default("medium"),
+  subtasks: z.array(subtaskItemSchema).default([])
 });
 
 export const updateTaskSchema = z.object({
+  flowNodeId: z.string().trim().max(120).optional(),
+  flowNodeTitle: z.string().trim().max(200).optional(),
   title: z.string().trim().min(1).max(240).optional(),
   phase: z.string().trim().max(120).optional(),
   stage: taskStageSchema.optional(),
   cadence: taskCadenceSchema.optional(),
   date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  startTime: z.string().trim().max(10).optional(),
+  endTime: z.string().trim().max(10).optional(),
   deadline: z.string().trim().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional(),
   priority: taskPrioritySchema.optional(),
   order: z.number().int().min(0).optional(),
-  done: z.boolean().optional()
+  done: z.boolean().optional(),
+  subtasks: z.array(subtaskItemSchema).optional()
 });
 
 export const createResultSchema = z.object({
@@ -100,6 +116,20 @@ export const createResultSchema = z.object({
   date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD"),
   metric: z.string().trim().min(1, "Metric / result title is required").max(160),
   outcome: z.string().trim().min(1, "Outcome description is required").max(2000)
+});
+
+export const createDocSchema = z.object({
+  modelId: z.string().trim().min(1, "Model ID is required"),
+  folder: z.string().trim().max(120).default("General"),
+  title: z.string().trim().min(1, "Document title is required").max(200),
+  content: z.string().default(""),
+  isFolder: z.boolean().default(false)
+});
+
+export const updateDocSchema = z.object({
+  folder: z.string().trim().max(120).optional(),
+  title: z.string().trim().min(1).max(200).optional(),
+  content: z.string().optional()
 });
 
 export const updateWorkflowPositionsSchema = z.object({

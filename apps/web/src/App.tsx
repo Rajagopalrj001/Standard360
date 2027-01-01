@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { addDays, todayStr } from "@app/shared";
 import type {
   AnalyticsOverviewDTO,
@@ -14,6 +14,8 @@ import {
   ArrowLeft,
   BookOpen,
   Calendar,
+  CalendarDays,
+  CheckCircle2,
   Compass,
   FolderKanban,
   GitBranch,
@@ -24,6 +26,7 @@ import {
   Plus,
   RefreshCw,
   Sparkles,
+  X,
   Zap
 } from "lucide-react";
 import { api } from "./api/client";
@@ -34,6 +37,7 @@ import { KanbanPlannerPage } from "./pages/KanbanPlannerPage";
 import { CategoriesPage } from "./pages/CategoriesPage";
 import { ModelsHubPage } from "./pages/ModelsHubPage";
 import { ModelPlanningPage } from "./pages/ModelPlanningPage";
+import { CalendarViewPage } from "./pages/CalendarViewPage";
 import { ModelFormModal } from "./components/ModelFormModal";
 import { QuickTaskModal } from "./components/QuickTaskModal";
 import { PlanFormModal } from "./components/PlanFormModal";
@@ -41,11 +45,14 @@ import { PlanFormModal } from "./components/PlanFormModal";
 type ProjectTab = "dashboard" | "flow" | "kanban" | "categories" | "models";
 
 export function App() {
-  // null = Projects Landing Page; string = opened Project's workspace
+  // null = Pillars Landing Page; string = opened Pillar's workspace
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [showGlobalCalendar, setShowGlobalCalendar] = useState(false);
   const [tab, setTab] = useState<ProjectTab>("dashboard");
 
   const [projects, setProjects] = useState<ProjectSummaryDTO[]>([]);
+  const [globalModels, setGlobalModels] = useState<BusinessModelDTO[]>([]);
+  const [globalTasks, setGlobalTasks] = useState<TaskDTO[]>([]);
   const [models, setModels] = useState<BusinessModelDTO[]>([]);
   const [tasks, setTasks] = useState<TaskDTO[]>([]);
   const [results, setResults] = useState<ResultLogDTO[]>([]);
@@ -53,6 +60,21 @@ export function App() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    title: string;
+    subtitle?: string;
+  } | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((title: string, subtitle?: string) => {
+    setToast({ title, subtitle });
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+    }, 3000);
+  }, []);
 
   const [openModelId, setOpenModelId] = useState<string | null>(null);
   const [editingModel, setEditingModel] = useState<
@@ -68,8 +90,14 @@ export function App() {
   } | null>(null);
 
   const loadProjectsOverview = useCallback(async () => {
-    const list = await api.listProjectsOverview();
+    const [list, allM, allT] = await Promise.all([
+      api.listProjectsOverview(),
+      api.listModels(),
+      api.listTasks()
+    ]);
     setProjects(list);
+    setGlobalModels(allM);
+    setGlobalTasks(allT);
     return list;
   }, []);
 
@@ -116,6 +144,7 @@ export function App() {
 
   async function handleOpenProject(projectId: string) {
     setActiveProjectId(projectId);
+    setShowGlobalCalendar(false);
     setOpenModelId(null);
     setTab("dashboard");
     await loadProjectData(projectId);
@@ -123,6 +152,7 @@ export function App() {
 
   async function handleBackToProjects() {
     setActiveProjectId(null);
+    setShowGlobalCalendar(false);
     setOpenModelId(null);
     await loadProjectsOverview();
   }
@@ -156,14 +186,14 @@ export function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#f2f4f7] text-[#111317] p-0 sm:p-3 md:p-5 flex justify-center">
-      <div className="w-full max-w-[1600px] min-h-screen sm:min-h-[calc(100vh-24px)] md:min-h-[calc(100vh-40px)] bg-white rounded-none sm:rounded-[24px] md:rounded-[28px] border-0 sm:border border-[#e6eaf0] shadow-none sm:shadow-[0_20px_60px_-24px_rgba(17,19,23,0.08)] flex overflow-hidden">
-        {/* Slim Left Icon Rail */}
-        <aside className="hidden md:flex flex-col items-center justify-between w-[72px] shrink-0 border-r border-[#efefef] py-6 bg-white">
+    <div className="min-h-screen w-full bg-white text-[#111317] flex">
+      <div className="w-full min-h-screen bg-white flex overflow-x-clip">
+        {/* Slim Left Icon Rail (Sticky Throughout Page Scroll) */}
+        <aside className="hidden md:flex sticky top-0 h-screen self-start flex-col items-center justify-between w-[72px] shrink-0 border-r border-[#efefef] py-5 bg-white z-30">
           <button
             type="button"
             onClick={() => void handleBackToProjects()}
-            className="flex flex-col items-center gap-1 group"
+            className="flex flex-col items-center gap-1 group shrink-0"
             title="Standard360 (S360) — Your Pillars"
           >
             <span className="w-10 h-10 rounded-xl flex items-center justify-center p-1 group-hover:bg-[#f2f4f7] transition-colors">
@@ -178,14 +208,18 @@ export function App() {
             </span>
           </button>
 
-          <nav className="flex flex-col items-center gap-3" aria-label="Main navigation">
-            {/* Projects Landing Home Icon */}
+          <nav
+            className="flex-1 w-full my-3 overflow-y-auto no-scrollbar flex flex-col items-center"
+            aria-label="Main navigation"
+          >
+            <div className="my-auto flex flex-col items-center gap-3 py-1">
+            {/* Pillars Landing Home Icon */}
             <button
               type="button"
               onClick={() => void handleBackToProjects()}
               title="Your Pillars"
               className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
-                !activeProjectId
+                !activeProjectId && !showGlobalCalendar
                   ? "bg-[#111317] text-white shadow-xs"
                   : "bg-[#f2f4f7] text-[#64748b] hover:bg-[#e6eaf0] hover:text-[#111317]"
               }`}
@@ -193,18 +227,37 @@ export function App() {
               <FolderKanban className="w-[18px] h-[18px]" />
             </button>
 
+            {/* Global Calendar View Icon (always accessible everywhere!) */}
+            <button
+              type="button"
+              onClick={async () => {
+                setOpenModelId(null);
+                setShowGlobalCalendar(true);
+                await loadProjectsOverview();
+              }}
+              title="Calendar View"
+              className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                showGlobalCalendar
+                  ? "bg-[#111317] text-white shadow-xs"
+                  : "bg-[#f2f4f7] text-[#64748b] hover:bg-[#e6eaf0] hover:text-[#111317]"
+              }`}
+            >
+              <CalendarDays className="w-[18px] h-[18px]" />
+            </button>
+
             {/* Project-scoped tabs (visible when a project is open) */}
             {activeProjectId && (
               <>
                 <div className="w-5 h-px bg-[#e5e5e5] my-0.5" />
                 {projectNavItems.map(({ id, label, icon: Icon }) => {
-                  const active = tab === id && !openModelId;
+                  const active = tab === id && !openModelId && !showGlobalCalendar;
                   return (
                     <button
                       key={id}
                       type="button"
                       onClick={() => {
                         setOpenModelId(null);
+                        setShowGlobalCalendar(false);
                         setTab(id);
                       }}
                       title={label}
@@ -223,19 +276,20 @@ export function App() {
                   type="button"
                   onClick={() => setQuickTaskOpts({})}
                   title="Quick Assign Task"
-                  className="w-10 h-10 rounded-full flex items-center justify-center bg-[#f5f5f5] text-[#52525b] hover:bg-[#161618] hover:text-white transition-all"
+                  className="w-10 h-10 rounded-full flex items-center justify-center bg-[#f5f5f5] text-[#52525b] hover:bg-[#161618] hover:text-white transition-all shrink-0"
                 >
                   <Plus className="w-[18px] h-[18px]" />
                 </button>
               </>
             )}
+            </div>
           </nav>
 
           <button
             type="button"
             onClick={() => void refreshAll(activeProjectId)}
             title="Sync & Refresh"
-            className="w-9 h-9 rounded-full border border-[#e5e5e5] flex items-center justify-center text-[#52525b] hover:border-[#161618] hover:text-[#161618]"
+            className="w-9 h-9 rounded-full border border-[#e5e5e5] flex items-center justify-center text-[#52525b] hover:border-[#161618] hover:text-[#161618] shrink-0"
           >
             <Compass className="w-4 h-4" />
           </button>
@@ -341,6 +395,43 @@ export function App() {
               <div className="bento-card p-12 text-center text-sm text-[#71717a]">
                 Loading Your Pillars...
               </div>
+            ) : showGlobalCalendar ? (
+              /* GLOBAL CALENDAR VIEW (ACROSS ALL PILLARS & MODELS) */
+              <CalendarViewPage
+                pillars={projects}
+                activePillarId={activeProjectId}
+                allModels={globalModels}
+                allTasks={globalTasks}
+                onCreateSchedule={async (payload) => {
+                  await api.createTask({
+                    ...payload,
+                    stage: "backlog"
+                  });
+                  await refreshAll(activeProjectId);
+                  showToast(
+                    `Scheduled: "${payload.title}"`,
+                    `${payload.date} · Added to Calendar & Backlog`
+                  );
+                }}
+                onToggleTask={async (t) => {
+                  await api.updateTask(t._id, { done: !t.done });
+                  await refreshAll(activeProjectId);
+                  showToast(
+                    !t.done ? `Completed: "${t.title}"` : `Reopened: "${t.title}"`
+                  );
+                }}
+                onDeleteTask={async (taskId) => {
+                  await api.deleteTask(taskId);
+                  await refreshAll(activeProjectId);
+                  showToast("Scheduled task deleted");
+                }}
+                onOpenModel={async (modelId, pillarId) => {
+                  setShowGlobalCalendar(false);
+                  setActiveProjectId(pillarId);
+                  await loadProjectData(pillarId);
+                  setOpenModelId(modelId);
+                }}
+              />
             ) : !activeProjectId ? (
               /* LANDING PAGE: ALL PROJECTS */
               <ProjectsLandingPage
@@ -350,6 +441,7 @@ export function App() {
                 onDeleteProject={async (id) => {
                   await api.deletePlan(id);
                   await loadProjectsOverview();
+                  showToast("Pillar deleted");
                 }}
               />
             ) : activeModel ? (
@@ -364,31 +456,65 @@ export function App() {
                 onStatusChange={async (status: ModelStatus) => {
                   await api.updateModel(activeModel._id, { status });
                   await loadProjectData(activeProjectId);
+                  showToast(
+                    status === "active"
+                      ? `Activated: ${activeModel.title}`
+                      : `Updated status: ${status.replace("-", " ")}`
+                  );
                 }}
                 onCreateTask={async (payload) => {
                   await api.createTask(payload);
                   await loadProjectData(activeProjectId);
+                  showToast(
+                    `Task created: "${payload.title}"`,
+                    "Added to Task Backlog"
+                  );
                 }}
                 onMoveStage={async (taskId, stage) => {
                   await api.updateTask(taskId, { stage });
                   await loadProjectData(activeProjectId);
+                  const stageLabel =
+                    stage === "this-week"
+                      ? "To Do"
+                      : stage.replace("-", " ");
+                  showToast(`Moved task to ${stageLabel}`);
                 }}
                 onToggleTask={async (t) => {
                   await api.updateTask(t._id, { done: !t.done });
                   await loadProjectData(activeProjectId);
+                  showToast(
+                    !t.done ? `Completed: "${t.title}"` : `Reopened: "${t.title}"`
+                  );
+                }}
+                onUpdateSubtasks={async (taskId, subtasks) => {
+                  const prevCount =
+                    tasks.find((item) => item._id === taskId)?.subtasks?.length ?? 0;
+                  await api.updateTask(taskId, { subtasks });
+                  await loadProjectData(activeProjectId);
+                  showToast(
+                    subtasks.length > prevCount
+                      ? "Sub-task added"
+                      : subtasks.length < prevCount
+                      ? "Sub-task removed"
+                      : "Sub-task updated"
+                  );
                 }}
                 onDeleteTask={async (id) => {
                   await api.deleteTask(id);
                   await loadProjectData(activeProjectId);
+                  showToast("Task deleted");
                 }}
                 onCreateResult={async (payload) => {
                   await api.createResult(payload);
                   await loadProjectData(activeProjectId);
+                  showToast(`Result logged: "${payload.metric}"`);
                 }}
                 onDeleteResult={async (id) => {
                   await api.deleteResult(id);
                   await loadProjectData(activeProjectId);
+                  showToast("Result deleted");
                 }}
+                onNotify={showToast}
               />
             ) : (
               /* PROJECT-SCOPED WORKSPACE TABS */
@@ -402,17 +528,23 @@ export function App() {
                     onActivateModel={async (modelId) => {
                       await api.updateModel(modelId, { status: "active" });
                       await loadProjectData(activeProjectId);
+                      showToast("Model activated for current phase");
                     }}
                     onToggleStar={async (modelId, nextStarred) => {
                       await api.updateModel(modelId, { isStarred: nextStarred });
                       await loadProjectData(activeProjectId);
+                      showToast(nextStarred ? "Model pinned" : "Model unpinned");
                     }}
                     onToggleTask={async (t) => {
                       await api.updateTask(t._id, { done: !t.done });
                       await loadProjectData(activeProjectId);
+                      showToast(
+                        !t.done ? `Completed: "${t.title}"` : `Reopened: "${t.title}"`
+                      );
                     }}
                     onNewPlan={() => setNewProjectDomain(null)}
                     onNewModel={() => setEditingModel(null)}
+                    onQuickAddTask={() => setQuickTaskOpts({})}
                     onGoToKanban={() => setTab("kanban")}
                     onGoToFlow={() => setTab("flow")}
                   />
@@ -421,21 +553,60 @@ export function App() {
                 {tab === "flow" && (
                   <FlowPlannerPage
                     models={models}
+                    tasks={tasks}
                     onAddModel={() => setEditingModel(null)}
                     onOpenModel={(id) => setOpenModelId(id)}
-                    onCreateTaskFromStep={async (modelId, stepTitle) => {
+                    onCreateStepTask={async ({
+                      modelId,
+                      title,
+                      flowNodeId,
+                      flowNodeTitle
+                    }) => {
                       await api.createTask({
                         modelId,
-                        title: stepTitle,
+                        flowNodeId,
+                        flowNodeTitle,
+                        title,
                         phase: "Phase 1: Research & Validation",
-                        stage: "this-week",
+                        stage: "backlog",
                         cadence: "weekly",
                         date: todayStr(),
                         deadline: addDays(todayStr(), 4),
                         priority: "medium"
                       });
                       await loadProjectData(activeProjectId);
+                      showToast(
+                        `Task created: "${title}"`,
+                        `Linked to ${flowNodeTitle} · Added to Backlog`
+                      );
                     }}
+                    onToggleTask={async (t) => {
+                      await api.updateTask(t._id, { done: !t.done });
+                      await loadProjectData(activeProjectId);
+                      showToast(
+                        !t.done ? `Completed: "${t.title}"` : `Reopened: "${t.title}"`
+                      );
+                    }}
+                    onUpdateSubtasks={async (taskId, subtasks) => {
+                      const prevCount =
+                        tasks.find((item) => item._id === taskId)?.subtasks?.length ?? 0;
+                      await api.updateTask(taskId, { subtasks });
+                      await loadProjectData(activeProjectId);
+                      showToast(
+                        subtasks.length > prevCount
+                          ? "Sub-task added"
+                          : subtasks.length < prevCount
+                          ? "Sub-task removed"
+                          : "Sub-task updated"
+                      );
+                    }}
+                    onDeleteTask={async (id) => {
+                      await api.deleteTask(id);
+                      await loadProjectData(activeProjectId);
+                      showToast("Task deleted");
+                    }}
+                    onGoToKanban={() => setTab("kanban")}
+                    onNotify={showToast}
                   />
                 )}
 
@@ -446,14 +617,36 @@ export function App() {
                     onMoveStage={async (taskId, stage) => {
                       await api.updateTask(taskId, { stage });
                       await loadProjectData(activeProjectId);
+                      const stageLabel =
+                        stage === "this-week"
+                          ? "To Do"
+                          : stage.replace("-", " ");
+                      showToast(`Moved task to ${stageLabel}`);
                     }}
                     onToggleTask={async (t) => {
                       await api.updateTask(t._id, { done: !t.done });
                       await loadProjectData(activeProjectId);
+                      showToast(
+                        !t.done ? `Completed: "${t.title}"` : `Reopened: "${t.title}"`
+                      );
+                    }}
+                    onUpdateSubtasks={async (taskId, subtasks) => {
+                      const prevCount =
+                        tasks.find((item) => item._id === taskId)?.subtasks?.length ?? 0;
+                      await api.updateTask(taskId, { subtasks });
+                      await loadProjectData(activeProjectId);
+                      showToast(
+                        subtasks.length > prevCount
+                          ? "Sub-task added"
+                          : subtasks.length < prevCount
+                          ? "Sub-task removed"
+                          : "Sub-task updated"
+                      );
                     }}
                     onDeleteTask={async (id) => {
                       await api.deleteTask(id);
                       await loadProjectData(activeProjectId);
+                      showToast("Task deleted");
                     }}
                     onOpenModel={(id) => setOpenModelId(id)}
                     onQuickAddTask={(opts) => setQuickTaskOpts(opts)}
@@ -468,11 +661,13 @@ export function App() {
                     onActivateModel={async (modelId) => {
                       await api.updateModel(modelId, { status: "active" });
                       await loadProjectData(activeProjectId);
+                      showToast("Model activated");
                     }}
                     onNewModel={() => setEditingModel(null)}
                     onStatusChange={async (id: string, status: ModelStatus) => {
                       await api.updateModel(id, { status });
                       await loadProjectData(activeProjectId);
+                      showToast(`Model status updated: ${status.replace("-", " ")}`);
                     }}
                   />
                 )}
@@ -487,6 +682,7 @@ export function App() {
                     onStatusChange={async (id: string, status: ModelStatus) => {
                       await api.updateModel(id, { status });
                       await loadProjectData(activeProjectId);
+                      showToast(`Model status updated: ${status.replace("-", " ")}`);
                     }}
                   />
                 )}
@@ -504,8 +700,8 @@ export function App() {
         <button
           type="button"
           onClick={() => void handleBackToProjects()}
-          className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold transition-colors ${
-            !activeProjectId
+          className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl text-[10px] font-semibold transition-colors ${
+            !activeProjectId && !showGlobalCalendar
               ? "bg-[#111317] text-white"
               : "text-[#64748b]"
           }`}
@@ -514,10 +710,27 @@ export function App() {
           <span>Pillars</span>
         </button>
 
+        <button
+          type="button"
+          onClick={async () => {
+            setOpenModelId(null);
+            setShowGlobalCalendar(true);
+            await loadProjectsOverview();
+          }}
+          className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl text-[10px] font-semibold transition-colors ${
+            showGlobalCalendar
+              ? "bg-[#111317] text-white"
+              : "text-[#64748b]"
+          }`}
+        >
+          <CalendarDays className="w-4 h-4" />
+          <span>Calendar</span>
+        </button>
+
         {activeProjectId ? (
           <>
             {projectNavItems.map(({ id, icon: Icon }) => {
-              const active = tab === id && !openModelId;
+              const active = tab === id && !openModelId && !showGlobalCalendar;
               const shortLabel =
                 id === "dashboard"
                   ? "Dash"
@@ -534,6 +747,7 @@ export function App() {
                   type="button"
                   onClick={() => {
                     setOpenModelId(null);
+                    setShowGlobalCalendar(false);
                     setTab(id);
                   }}
                   className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold transition-colors ${
@@ -569,8 +783,10 @@ export function App() {
           onSubmit={async (payload) => {
             if (editingModel) {
               await api.updateModel(editingModel._id, payload);
+              showToast(`Model updated: "${payload.title}"`);
             } else {
               await api.createModel({ ...payload, planId: activeProjectId });
+              showToast(`Model created: "${payload.title}"`);
             }
             await loadProjectData(activeProjectId);
           }}
@@ -578,6 +794,7 @@ export function App() {
             await api.deleteModel(id);
             if (openModelId === id) setOpenModelId(null);
             await loadProjectData(activeProjectId);
+            showToast("Business model deleted");
           }}
         />
       )}
@@ -592,6 +809,10 @@ export function App() {
           onSubmit={async (payload) => {
             await api.createTask(payload);
             await loadProjectData(activeProjectId);
+            showToast(
+              `Task created: "${payload.title}"`,
+              "Added to Kanban Board"
+            );
           }}
         />
       )}
@@ -604,8 +825,38 @@ export function App() {
             const created = await api.createPlan(payload);
             await loadProjectsOverview();
             await handleOpenProject(created._id);
+            showToast(`Pillar created: "${created.title}"`);
           }}
         />
+      )}
+
+      {/* Global Pop Toast Notification (Top Center) */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-[90] max-w-md w-[calc(100%-32px)] sm:w-auto rounded-2xl bg-[#111317] text-white px-4 py-3 shadow-2xl border border-white/10 flex items-start gap-3"
+        >
+          <CheckCircle2 className="w-4 h-4 text-[#60a5fa] shrink-0 mt-0.5" />
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-semibold leading-snug">
+              {toast.title}
+            </div>
+            {toast.subtitle && (
+              <div className="text-[11px] text-white/70 mt-0.5">
+                {toast.subtitle}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            className="text-white/50 hover:text-white shrink-0"
+            aria-label="Dismiss notification"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       )}
     </div>
   );

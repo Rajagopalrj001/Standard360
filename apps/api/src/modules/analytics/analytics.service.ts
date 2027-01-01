@@ -39,10 +39,6 @@ export async function getAnalyticsOverview(
       progress = Math.round((doneTasks / mTasks.length) * 100);
     } else if (m.status === "completed") {
       progress = 100;
-    } else if (m.status === "active") {
-      progress = 15;
-    } else if (m.status === "exploring") {
-      progress = 5;
     }
 
     const nextDeadlineTask = mTasks

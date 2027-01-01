@@ -244,7 +244,7 @@ export function CategoriesPage({
                             }`}
                           >
                             {isBacklog
-                              ? "Backlog"
+                              ? "Parked"
                               : m.status.replace("-", " ")}
                           </span>
                         </div>

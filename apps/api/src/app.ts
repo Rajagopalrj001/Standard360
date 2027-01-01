@@ -8,6 +8,7 @@ import { tasksRouter } from "./modules/tasks/task.routes.js";
 import { resultsRouter } from "./modules/results/result.routes.js";
 import { analyticsRouter } from "./modules/analytics/analytics.routes.js";
 import { workflowRouter } from "./modules/workflow/workflow.routes.js";
+import { docsRouter } from "./modules/docs/doc.routes.js";
 
 export function createApp() {
   const app = express();
@@ -26,6 +27,7 @@ export function createApp() {
   app.use("/api/results", resultsRouter);
   app.use("/api/analytics", analyticsRouter);
   app.use("/api/workflow", workflowRouter);
+  app.use("/api/docs", docsRouter);
 
   app.use(errorHandler);
   return app;

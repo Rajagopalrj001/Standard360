@@ -7,6 +7,7 @@ import {
   type PartId
 } from "@app/shared";
 import { X, Trash2 } from "lucide-react";
+import { ConfirmPopover } from "./ConfirmPopover";
 
 const STATUSES: Array<{ id: ModelStatus; label: string }> = [
   { id: "not-started", label: "Not Started" },
@@ -84,26 +85,26 @@ export function ModelFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-3"
+      className="fixed inset-0 z-50 flex justify-end bg-black/25 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">
+      <div className="drawer-panel bg-white border-l border-[#e6eaf0] shadow-2xl w-full max-w-lg h-full flex flex-col overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#f1f5f9] bg-[#f8fafc] flex items-center justify-between shrink-0">
+          <h2 className="text-sm font-bold text-[#111317]">
             {existing ? "Edit Business Model" : "Create New Business Model"}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
+            className="p-1.5 rounded-full text-[#64748b] hover:bg-[#e6eaf0] hover:text-[#111317]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-3.5 text-xs">
+        <form onSubmit={handleSubmit} className="p-6 flex-1 overflow-y-auto space-y-3.5 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="sm:col-span-2 flex flex-col gap-1 font-medium text-slate-700">
               Model Title *
@@ -209,17 +210,25 @@ export function ModelFormModal({
 
           <div className="pt-2 flex items-center justify-between gap-2">
             {existing && onDelete ? (
-              <button
-                type="button"
-                onClick={async () => {
+              <ConfirmPopover
+                message="Delete this business model?"
+                align="left"
+                onConfirm={async () => {
                   await onDelete(existing._id);
                   onClose();
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-medium"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                Delete Model
-              </button>
+                {({ toggle }) => (
+                  <button
+                    type="button"
+                    onClick={toggle}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-medium"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete Model
+                  </button>
+                )}
+              </ConfirmPopover>
             ) : (
               <span />
             )}
@@ -227,7 +236,7 @@ export function ModelFormModal({
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 disabled:opacity-50"
+              className="px-5 py-2 rounded-full bg-[#111317] text-white font-semibold hover:bg-[#27272a] disabled:opacity-50"
             >
               {saving ? "Saving..." : existing ? "Save Changes" : "Create Model"}
             </button>

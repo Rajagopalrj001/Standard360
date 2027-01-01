@@ -3,6 +3,7 @@ import {
   getISOWeekKey,
   getWeekStartDate,
   todayStr,
+  type SubtaskItem,
   type TaskCadence,
   type TaskPriority,
   type TaskStage
@@ -42,13 +43,18 @@ export async function listTasks(filters: {
 
 export async function createTask(input: {
   modelId: string;
+  flowNodeId?: string;
+  flowNodeTitle?: string;
   title: string;
   phase?: string;
   stage: TaskStage;
   cadence: TaskCadence;
   date: string;
+  startTime?: string;
+  endTime?: string;
   deadline: string;
   priority: TaskPriority;
+  subtasks?: SubtaskItem[];
 }): Promise<TaskDoc> {
   const parent = await BusinessModel.findById(input.modelId).exec();
   if (!parent) throw new AppError(404, "Parent business model not found");
@@ -63,17 +69,22 @@ export async function createTask(input: {
   const task = await TaskModel.create({
     planId: parent.planId,
     modelId: parent._id,
+    flowNodeId: input.flowNodeId || "",
+    flowNodeTitle: input.flowNodeTitle || "",
     title: input.title,
     phase: input.phase || "Phase 1: Planning",
     stage: input.stage,
     cadence: input.cadence,
     weekKey,
     date: input.date,
+    startTime: input.startTime || "09:00",
+    endTime: input.endTime || "10:00",
     deadline: input.deadline,
     priority: input.priority,
     order: countInStage,
     done: isDone,
-    completedAt: isDone ? todayStr() : null
+    completedAt: isDone ? todayStr() : null,
+    subtasks: input.subtasks ?? []
   });
 
   if (parent.status === "not-started") {
@@ -87,20 +98,27 @@ export async function createTask(input: {
 export async function updateTask(
   id: string,
   patch: Partial<{
+    flowNodeId: string;
+    flowNodeTitle: string;
     title: string;
     phase: string;
     stage: TaskStage;
     cadence: TaskCadence;
     date: string;
+    startTime: string;
+    endTime: string;
     deadline: string;
     priority: TaskPriority;
     order: number;
     done: boolean;
+    subtasks: SubtaskItem[];
   }>
 ): Promise<TaskDoc> {
   const task = await TaskModel.findById(id).exec();
   if (!task) throw new AppError(404, "Task not found");
 
+  if (patch.flowNodeId !== undefined) task.flowNodeId = patch.flowNodeId;
+  if (patch.flowNodeTitle !== undefined) task.flowNodeTitle = patch.flowNodeTitle;
   if (patch.title !== undefined) task.title = patch.title;
   if (patch.phase !== undefined) task.phase = patch.phase;
   if (patch.cadence !== undefined) task.cadence = patch.cadence;
@@ -108,9 +126,12 @@ export async function updateTask(
     task.date = patch.date;
     task.weekKey = getISOWeekKey(patch.date);
   }
+  if (patch.startTime !== undefined) task.startTime = patch.startTime;
+  if (patch.endTime !== undefined) task.endTime = patch.endTime;
   if (patch.deadline !== undefined) task.deadline = patch.deadline;
   if (patch.priority !== undefined) task.priority = patch.priority;
   if (patch.order !== undefined) task.order = patch.order;
+  if (patch.subtasks !== undefined) task.subtasks = patch.subtasks;
 
   // Keep Kanban stage and done boolean tightly synchronized
   if (patch.stage !== undefined) {

@@ -10,6 +10,7 @@ import {
   Trash2,
   Wallet
 } from "lucide-react";
+import { ConfirmPopover } from "../components/ConfirmPopover";
 
 interface Props {
   projects: ProjectSummaryDTO[];
@@ -36,8 +37,9 @@ export function ProjectsLandingPage({
   onNewProject,
   onDeleteProject
 }: Props) {
-  const totalModels = projects.reduce((s, p) => s + p.totalModels, 0);
-  const totalActive = projects.reduce((s, p) => s + p.activeModels, 0);
+  const activePillars = projects.filter(
+    (p) => p.activeModels > 0 || p.totalTasks > 0
+  ).length;
   const totalDoneTasks = projects.reduce((s, p) => s + p.doneTasks, 0);
   const totalTasks = projects.reduce((s, p) => s + p.totalTasks, 0);
   const totalResults = projects.reduce((s, p) => s + p.totalResults, 0);
@@ -86,11 +88,11 @@ export function ProjectsLandingPage({
           </div>
         </div>
         <div className="bento-card px-5 py-4">
-          <div className="text-xs text-[#8e8e93] mb-1">Active Projects / Models</div>
+          <div className="text-xs text-[#8e8e93] mb-1">Active Pillars</div>
           <div className="text-2xl font-bold text-[#161618] tabular-nums">
-            {totalActive}
+            {activePillars}
             <span className="text-sm font-normal text-[#8e8e93]">
-              /{totalModels}
+              /{projects.length}
             </span>
           </div>
         </div>
@@ -206,18 +208,27 @@ export function ProjectsLandingPage({
               {/* Footer */}
               <div className="pt-3 border-t border-[#f1f1f1] flex items-center justify-between text-xs">
                 {projects.length > 1 ? (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void onDeleteProject(project._id);
-                    }}
-                    title="Delete pillar"
-                    className="inline-flex items-center gap-1 text-[#a1a1aa] hover:text-red-600 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                  <ConfirmPopover
+                    message="Delete this pillar and all its data?"
+                    align="left"
+                    onConfirm={() => onDeleteProject(project._id)}
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    Delete
-                  </button>
+                    {({ isOpen, toggle }) => (
+                      <button
+                        type="button"
+                        onClick={toggle}
+                        title="Delete pillar"
+                        className={`inline-flex items-center gap-1 transition-opacity ${
+                          isOpen
+                            ? "opacity-100 text-red-600"
+                            : "text-[#a1a1aa] hover:text-red-600 opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                        }`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Delete
+                      </button>
+                    )}
+                  </ConfirmPopover>
                 ) : (
                   <span className="text-[11px] text-[#8e8e93]">
                     Primary pillar

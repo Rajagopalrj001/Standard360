@@ -75,21 +75,32 @@ export interface BusinessModelDTO {
   updatedAt: string;
 }
 
+export interface SubtaskItem {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
 export interface TaskDTO {
   _id: string;
   planId: string;
   modelId: string;
+  flowNodeId?: string;
+  flowNodeTitle?: string;
   title: string;
   phase: string;
   stage: TaskStage;
   cadence: TaskCadence;
   weekKey: string;
   date: string;
+  startTime?: string;
+  endTime?: string;
   deadline: string;
   priority: TaskPriority;
   order: number;
   done: boolean;
   completedAt: string | null;
+  subtasks: SubtaskItem[];
   createdAt: string;
   updatedAt: string;
 }
@@ -101,6 +112,18 @@ export interface ResultLogDTO {
   date: string;
   metric: string;
   outcome: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ModelDocDTO {
+  _id: string;
+  planId: string;
+  modelId: string;
+  folder: string;
+  title: string;
+  content: string;
+  isFolder: boolean;
   createdAt: string;
   updatedAt: string;
 }

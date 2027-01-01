@@ -3,6 +3,7 @@ import type {
   BusinessModelDTO,
   FlowStepEdge,
   FlowStepNode,
+  ModelDocDTO,
   ModelFlowDTO,
   ModelStatus,
   PartId,
@@ -10,6 +11,7 @@ import type {
   ProjectDomain,
   ProjectSummaryDTO,
   ResultLogDTO,
+  SubtaskItem,
   TaskCadence,
   TaskDTO,
   TaskPriority,
@@ -111,13 +113,18 @@ export const api = {
   },
   createTask: (payload: {
     modelId: string;
+    flowNodeId?: string;
+    flowNodeTitle?: string;
     title: string;
     phase?: string;
     stage?: TaskStage;
     cadence: TaskCadence;
     date: string;
+    startTime?: string;
+    endTime?: string;
     deadline: string;
     priority: TaskPriority;
+    subtasks?: SubtaskItem[];
   }) =>
     request<TaskDTO>("/tasks", {
       method: "POST",
@@ -126,15 +133,20 @@ export const api = {
   updateTask: (
     id: string,
     patch: Partial<{
+      flowNodeId: string;
+      flowNodeTitle: string;
       title: string;
       phase: string;
       stage: TaskStage;
       cadence: TaskCadence;
       date: string;
+      startTime: string;
+      endTime: string;
       deadline: string;
       priority: TaskPriority;
       order: number;
       done: boolean;
+      subtasks: SubtaskItem[];
     }>
   ) =>
     request<TaskDTO>(`/tasks/${id}`, {
@@ -196,6 +208,31 @@ export const api = {
     }),
   deleteWorkflowEdge: (id: string) =>
     request<void>(`/workflow/edges/${id}`, { method: "DELETE" }),
+
+  // Per-Model Notes & Docs
+  listDocs: (modelId: string) =>
+    request<ModelDocDTO[]>(`/docs?modelId=${modelId}`),
+  createDoc: (payload: {
+    modelId: string;
+    folder?: string;
+    title: string;
+    content?: string;
+    isFolder?: boolean;
+  }) =>
+    request<ModelDocDTO>("/docs", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+  updateDoc: (
+    id: string,
+    patch: Partial<{ folder: string; title: string; content: string }>
+  ) =>
+    request<ModelDocDTO>(`/docs/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch)
+    }),
+  deleteDoc: (id: string) =>
+    request<void>(`/docs/${id}`, { method: "DELETE" }),
 
   // Per-Model Dedicated Flow Diagrams
   getModelFlow: (modelId: string) =>
